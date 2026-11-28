@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0](https://github.com/georgezefko/airflow-monorepo/compare/marketing-v1.3.0...marketing-v1.4.0) (2026-11-28)
+
+
+### Features
+
+* **marketing:** cancelled orders per traffic source, share to two decimals ([#47](https://github.com/georgezefko/airflow-monorepo/issues/47)) ([876c9fa](https://github.com/georgezefko/airflow-monorepo/commit/876c9fa16ddf15d166698c411dc711cff73318e9))
+
+
+### Bug Fixes
+
+* **marketing:** extract traffic sources ordered by orders ([#50](https://github.com/georgezefko/airflow-monorepo/issues/50)) ([49d421b](https://github.com/georgezefko/airflow-monorepo/commit/49d421b1f70132965e5718e883f0d136fef4e949))
+
 ## [1.3.0](https://github.com/georgezefko/airflow-monorepo/compare/marketing-v1.2.0...marketing-v1.3.0) (2026-11-18)
 
 
