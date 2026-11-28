@@ -13,7 +13,7 @@ p.add_argument("--out", required=True)
 args = p.parse_args()
 
 df = pq.read_table(args.src).to_pandas()
-df["orders_share_pct"] = (df["orders"] / df["orders"].sum() * 100).round(1)
+df["orders_share_pct"] = (df["orders"] / df["orders"].sum() * 100).round(2)
 df["orders_rank"] = df["orders"].rank(ascending=False, method="min").astype("int64")
 df = df.sort_values("orders_rank")
 pq.write_table(pa.Table.from_pandas(df, preserve_index=False), args.out)

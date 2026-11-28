@@ -9,6 +9,8 @@ models:
           - not_null
       - name: orders
         description: Total orders from users of this source, including cancelled orders.
+      - name: cancelled_orders
+        description: Orders from users of this source whose status is Cancelled.
       - name: customers
         description: Distinct users of this source who placed an order.
       - name: orders_per_customer
