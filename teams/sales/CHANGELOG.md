@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/georgezefko/airflow-monorepo/compare/sales-v1.3.0...sales-v1.4.0) (2026-11-28)
+
+
+### Features
+
+* **sales:** returned orders per day, revenue change to two decimals ([#46](https://github.com/georgezefko/airflow-monorepo/issues/46)) ([c9df447](https://github.com/georgezefko/airflow-monorepo/commit/c9df4477da773080d4f5b9c50212b2606f3d016b))
+
 ## [1.3.0](https://github.com/georgezefko/airflow-monorepo/compare/sales-v1.2.0...sales-v1.3.0) (2026-11-17)
 
 
