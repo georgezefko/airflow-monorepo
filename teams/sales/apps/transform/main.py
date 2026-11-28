@@ -13,6 +13,6 @@ p.add_argument("--out", required=True)
 args = p.parse_args()
 
 df = pq.read_table(args.src).to_pandas().sort_values("week_start")
-df["revenue_change_pct"] = (df["revenue"].pct_change() * 100).round(1)
+df["revenue_change_pct"] = (df["revenue"].pct_change() * 100).round(2)
 pq.write_table(pa.Table.from_pandas(df, preserve_index=False), args.out)
 print(f"{len(df)} weeks -> {args.out}")
