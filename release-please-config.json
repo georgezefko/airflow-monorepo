@@ -7,8 +7,8 @@
   "pull-request-title-pattern": "chore(${component}): release ${version}",
   "component-no-space": true,
   "packages": {
-    "teams/platform": { "component": "platform" },
-    "teams/sales": { "component": "sales" },
-    "teams/marketing": { "component": "marketing" }
+    "teams/marketing": {
+      "component": "marketing"
+    }
   }
 }
