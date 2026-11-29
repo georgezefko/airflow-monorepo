@@ -11,8 +11,6 @@ models:
         description: Total orders from users of this source, including cancelled orders.
       - name: cancelled_orders
         description: Orders from users of this source whose status is Cancelled.
-      - name: returned_orders
-        description: Orders from users of this source whose status is Returned.
       - name: customers
         description: Distinct users of this source who placed an order.
       - name: orders_per_customer
