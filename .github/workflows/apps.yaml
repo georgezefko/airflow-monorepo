@@ -2,7 +2,7 @@ name: Apps
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'hotfix/**']
     paths:
       - 'teams/*/apps/**'
       - 'teams/platform/lib/app_image.py'

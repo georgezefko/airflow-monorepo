@@ -2,7 +2,7 @@ name: PR checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'hotfix/**']  # hotfix branches: docs/release-flow.md#hotfix-branch-the-exception
 
 concurrency:
   group: pr-${{ github.ref }}
@@ -29,7 +29,6 @@ jobs:
             -e AIRFLOW__COSMOS__ENABLE_CACHE_DBT_LS=False \
             -e GCP_PROJECT \
             -v "$PWD:/opt/airflow/repo:ro" \
-            -v "$PWD/plugins:/opt/airflow/plugins:ro" \
             airflow-ci -m pytest tests -q -p no:cacheprovider
   dbt-build:
     needs: checks
@@ -45,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.base_ref }}  # main, or the hotfix branch
           path: base
       - uses: astral-sh/setup-uv@v6
 
@@ -54,7 +53,7 @@ jobs:
           workload_identity_provider: projects/147789725218/locations/global/workloadIdentityPools/github/providers/github
           service_account: ci-dbt@project-09344e23-c1cd-49df-a40.iam.gserviceaccount.com
 
-      - name: Manifest of main (what's in analytics_*)
+      - name: Manifest of the base branch (main's is what's in analytics_*)
         run: cd base && DBT_DATASET=analytics uv run --project "$GITHUB_WORKSPACE" dbt parse --target-path "$GITHUB_WORKSPACE/state"
 
       - name: Build what the PR changed (across all teams)

@@ -191,7 +191,7 @@ A bundle is versioned by commit: when a task starts, the worker checks out the e
 DAG run started with. Moving a ref never mixes code from two versions within one run.
 
 `build.yaml` builds only the platform's Airflow image, `airflow:<sha>`, when `Dockerfile` or
-`plugins/` change, and pushes it to Artifact Registry. Tags can't be overwritten, so a SHA always
+`uv.lock` change, and pushes it to Artifact Registry. Tags can't be overwritten, so a SHA always
 means the same image. How CI signs in: [`ci-gcp-auth.md`](ci-gcp-auth.md) and
 [`gcp-setup.md`](gcp-setup.md).
 
@@ -385,11 +385,13 @@ PR for them. A change there builds a new Airflow image: platform sets it in dev,
 team's `tracking_ref` changes. Every team runs on that one image, whatever its tag, so an upgrade
 of Cosmos or Airflow must still work with the helpers in older tags that prod runs.
 
-**`plugins/` is legacy.** Tags from before the move (`*-v1.1.0` and older) import the helper from
-the image's `/opt/airflow/plugins`. It stays in the image until every team's prod tag includes the
-move, then `plugins/` and its `COPY` line in the `Dockerfile` are deleted. The `sys.path.insert(0,
-…)` makes the checkout's copy win in the meantime; `test_helpers_come_from_the_checkout_not_the_image`
-checks it.
+**`plugins/` is gone from the image.** Its copy of the helper didn't just sit there for old tags:
+Airflow loads every file in `/opt/airflow/plugins` at startup as a module named after the file, so
+`import dbt_team_dag` returned the image's copy even with the checkout first on `sys.path`. Dev's dbt
+DAGs showed `v<version.txt>` instead of `main` because of it. It was removed once every team's prod
+tag imported the helper from `teams/platform/lib/`. Tags from before the move (`*-v1.1.0` and older)
+import it from the image, so they can't run on an image without `plugins/`: a rollback can't go
+further back than `*-v1.2.0` without also going back to an older image.
 
 ## Known limits
 
@@ -411,7 +413,7 @@ checks it.
 ## Hotfixes and rollbacks
 
 This is trunk-based development: short-lived branches, `main` always deployable, releases cut by
-tagging `main`. Release branches exist only for the one case below that needs them.
+tagging `main`. Hotfix branches exist only for the one case below that needs them.
 
 | Situation | Action | Code change |
 |---|---|---|
@@ -419,7 +421,7 @@ tagging `main`. Release branches exist only for the one case below that needs th
 | Fix ready, `main` releasable | `fix(<team>): …` on `main`, then merge the release PR | A normal PR |
 | Fix didn't work in dev | Another `fix(<team>): …`; it joins the same release PR | A normal PR |
 | Broken after a release | Roll back, fix, release the next patch version | A normal PR |
-| Fix ready, but `main` has team work that can't ship yet | Release branch from the tag, cherry-pick, release | The exception |
+| Fix ready, but `main` has team work that can't ship yet | Hotfix branch from the tag, fix PR, release PR | The exception |
 | Bad data was written | Roll back, rerun, full-refresh affected incremental models | None |
 
 ### Roll back first
@@ -478,20 +480,44 @@ always gets a new version. Say `sales-v1.5.0` is in prod and turns out broken:
    PR, `chore(sales): release 1.5.1`.
 3. Test in dev, merge the release PR, and promote `sales-v1.5.1`.
 
-### Release branch (the exception)
+### Hotfix branch (the exception)
 
-Only when sales' own unreleased work on `main` must not reach prod yet:
+Only when sales' own unreleased work on `main` must not reach prod yet, and rolling back isn't
+enough. It works like `main`, with PRs into the hotfix branch instead:
 
-1. Create `release/sales-1.5.x` from the tag prod runs, `sales-v1.5.0`.
-2. Cherry-pick the fix onto it and release `sales-v1.5.1` from that branch.
-3. Make sure the fix is also on `main`, or the next normal release brings the bug back.
+1. **Branch from the tag prod runs** with `make hotfix TAG=sales-v1.5.0`, and push it. It creates
+   `hotfix/sales-1.5.x` with one commit: `main`'s workflows (the tag may be older than them) and a
+   `release-please-config.json` that lists only sales. release-please reads its config from the
+   branch, and the release workflow stops if the branch lists other teams. The name is
+   `hotfix/<team>-<line>`; the team in it decides what the workflows allow.
+2. **Open a PR into the hotfix branch** with the fix, titled `fix(sales): …`. The PR checks run as
+   on `main`, and the slim build compares with the hotfix branch. On `hotfix/sales-*` the title
+   check allows only `fix(sales)`, `revert(sales)` and sales' release PR.
+3. **Merge it.** release-please opens `chore(sales): release 1.5.1` into the hotfix branch. Only
+   sales is in that branch's config, because the branch, a checkout of the whole repo, also holds
+   other teams' unreleased commits.
+4. **Merge the release PR.** That creates `sales-v1.5.1`, its GitHub release and changelog entry.
+   Promote it as usual.
+5. **Bring the fix to `main`:** cherry-pick it onto a branch from `main` and open a normal
+   `fix(sales): …` PR. `main`'s manifest doesn't know about 1.5.1, so if the next sales release
+   would be a patch, put `Release-As: 1.5.2` in the PR description; otherwise it would propose
+   1.5.1 again, which is taken. The hotfix branch is never merged into `main`.
 
-Nothing needs building for it: prod's bundle simply points at the new tag on the branch. It
-isn't set up yet, and it costs:
-- **release-please on the branch.** Its workflow runs only on `main`; release branches need it
-  added, or the tag is created by hand.
-- **No dev testing.** Dev runs `main`, so the branch isn't tested there.
+Tags stay `<team>-v<version>`, like every release: that's what release-please looks up as the
+team's last release, and what prod's bundle tracks. The branch name and the changelog say it
+was a hotfix.
+
+Limits:
+- **SQL and dbt fixes only.** Images are pushed only from `main` (`ci-build` trusts `main`), so
+  a hotfix can't change an app: no image would exist for its hash. `promote.yaml` doesn't run
+  for hotfix releases.
+- **No dev testing.** Dev runs `main`. Point dev's bundle at the hotfix branch for a while to try
+  it there.
+- **The slim build defers to dev's `analytics_*` tables,** which `main` builds, not the release
+  prod runs.
 - **The fix lands twice.**
+- **Set up once in GitHub:** a ruleset for `hotfix/**` like `main`'s (PRs only, the `checks` and
+  `pr-title` checks, squash merges).
 
 Avoid it by keeping `main` releasable: small PRs, new dbt models merged with `enabled: false`
 until they're ready, and new DAGs left paused.

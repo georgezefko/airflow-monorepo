@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.4.3](https://github.com/georgezefko/airflow-monorepo/compare/marketing-v1.4.1...marketing-v1.4.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* **marketing:** leave users without a traffic source out of orders_by_traffic_source ([#59](https://github.com/georgezefko/airflow-monorepo/issues/59)) ([3064881](https://github.com/georgezefko/airflow-monorepo/commit/30648818081d5fd7473cb8ffb7360fbc265e1598))
+
+## [1.4.1](https://github.com/georgezefko/airflow-monorepo/compare/marketing-v1.4.0...marketing-v1.4.1) (2026-11-29)
+
+
+### Features
+
+* **marketing:** returned orders per traffic source ([#51](https://github.com/georgezefko/airflow-monorepo/issues/51)) ([7fb69da](https://github.com/georgezefko/airflow-monorepo/commit/7fb69daaec27dbc21eec14e34ea11b4250ae220a))
+
+
+### Bug Fixes
+
+* **marketing:** stable extract order when traffic sources tie on orders ([#54](https://github.com/georgezefko/airflow-monorepo/issues/54)) ([c0fb51e](https://github.com/georgezefko/airflow-monorepo/commit/c0fb51e20fc449eec20e38268c867b2b4dddacb3))
+
+
+### Reverts
+
+* **marketing:** returned orders per traffic source ([#53](https://github.com/georgezefko/airflow-monorepo/issues/53)) ([cd5b6d6](https://github.com/georgezefko/airflow-monorepo/commit/cd5b6d6692822b3734cc7b65dceee454ad668b7c))
+
+## [1.4.0](https://github.com/georgezefko/airflow-monorepo/compare/marketing-v1.3.0...marketing-v1.4.0) (2026-11-28)
+
+
+### Features
+
+* **marketing:** cancelled orders per traffic source, share to two decimals ([#47](https://github.com/georgezefko/airflow-monorepo/issues/47)) ([876c9fa](https://github.com/georgezefko/airflow-monorepo/commit/876c9fa16ddf15d166698c411dc711cff73318e9))
+
+
+### Bug Fixes
+
+* **marketing:** extract traffic sources ordered by orders ([#50](https://github.com/georgezefko/airflow-monorepo/issues/50)) ([49d421b](https://github.com/georgezefko/airflow-monorepo/commit/49d421b1f70132965e5718e883f0d136fef4e949))
+
 ## [1.3.0](https://github.com/georgezefko/airflow-monorepo/compare/marketing-v1.2.0...marketing-v1.3.0) (2026-11-18)
 
 

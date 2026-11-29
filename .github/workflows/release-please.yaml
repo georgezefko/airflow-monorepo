@@ -2,10 +2,10 @@ name: Release
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'hotfix/**']  # hotfix branches: docs/release-flow.md#hotfix-branch-the-exception
 
 concurrency:
-  group: release-please
+  group: release-please-${{ github.ref }}
   cancel-in-progress: false  # let a run finish; the next one picks up any new commits
 
 permissions: {}  # the GitHub App's token does all the writing
@@ -13,6 +13,8 @@ permissions: {}  # the GitHub App's token does all the writing
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+      releases_created: ${{ steps.release.outputs.releases_created }}
     steps:
       # A token from the release GitHub App, not GITHUB_TOKEN: PRs opened with GITHUB_TOKEN
       # don't trigger workflows, so the release PRs would never get their required checks.
@@ -22,10 +24,37 @@ jobs:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
-      # One release PR per team folder (release-please-config.json). Merging one creates the
-      # tag, e.g. sales-v1.0.1, and a GitHub release.
-      - uses: googleapis/release-please-action@v5
+      - uses: actions/checkout@v4
+
+      # A hotfix branch, e.g. hotfix/marketing-1.4.x, releases only its team: `make hotfix` leaves
+      # just that team in the branch's own release-please-config.json (release-please fetches the
+      # config from the branch through the API, not from this checkout). Stop if that wasn't done.
+      - if: startsWith(github.ref_name, 'hotfix/')
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          team=${BRANCH#hotfix/}; team=${team%%-*}
+          jq -e --arg p "teams/$team" '.packages | keys == [$p]' release-please-config.json >/dev/null \
+            || { echo "::error::$BRANCH must list only teams/$team in release-please-config.json (make hotfix)"; exit 1; }
+
+      # One release PR per team folder (release-please-config.json), into the branch that was
+      # pushed. Merging one creates the tag, e.g. sales-v1.0.1, and a GitHub release.
+      - id: release
+        uses: googleapis/release-please-action@v5
         with:
           token: ${{ steps.app-token.outputs.token }}
+          target-branch: ${{ github.ref_name }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  # A merged release PR: push the app images that release runs to prod's registry.
+  # This commit is the one the new tag points at.
+  # shortcut: not on hotfix branches (ci-build trusts only main), so a hotfix can't change an app;
+  # trust hotfix/* in GCP if one ever needs to.
+  promote:
+    needs: release-please
+    if: needs.release-please.outputs.releases_created == 'true' && github.ref_name == 'main'
+    permissions: {contents: read, id-token: write}
+    uses: ./.github/workflows/promote.yaml
+    with:
+      ref: ${{ github.sha }}

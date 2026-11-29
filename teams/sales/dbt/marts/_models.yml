@@ -11,6 +11,8 @@ models:
         description: Total orders created that day, including cancelled orders.
       - name: cancelled_orders
         description: Orders created that day whose status is Cancelled.
+      - name: returned_orders
+        description: Orders created that day whose status is Returned.
   - name: daily_revenue
     description: One row per day with revenue, excluding cancelled and returned items.
     columns:
