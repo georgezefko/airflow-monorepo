@@ -432,14 +432,17 @@ always gets a new version. Say `sales-v1.5.0` is in prod and turns out broken:
 Only when sales' own unreleased work on `main` must not reach prod yet, and rolling back isn't
 enough. It works like `main`, with PRs into the hotfix branch instead:
 
-1. **Branch from the tag prod runs** and push it: `hotfix/sales-1.5.x` from `sales-v1.5.0`. The
-   name is `hotfix/<team>-<line>`; the team in it decides what the workflows allow.
+1. **Branch from the tag prod runs** with `make hotfix TAG=sales-v1.5.0`, and push it. It creates
+   `hotfix/sales-1.5.x` with one commit: `main`'s workflows (the tag may be older than them) and a
+   `release-please-config.json` that lists only sales. release-please reads its config from the
+   branch, and the release workflow stops if the branch lists other teams. The name is
+   `hotfix/<team>-<line>`; the team in it decides what the workflows allow.
 2. **Open a PR into the hotfix branch** with the fix, titled `fix(sales): …`. The PR checks run as
    on `main`, and the slim build compares with the hotfix branch. On `hotfix/sales-*` the title
    check allows only `fix(sales)`, `revert(sales)` and sales' release PR.
-3. **Merge it.** release-please opens `chore(sales): release 1.5.1` into the hotfix branch. It
-   runs only for sales there, because the branch, a checkout of the whole repo, also holds other
-   teams' unreleased commits.
+3. **Merge it.** release-please opens `chore(sales): release 1.5.1` into the hotfix branch. Only
+   sales is in that branch's config, because the branch, a checkout of the whole repo, also holds
+   other teams' unreleased commits.
 4. **Merge the release PR.** That creates `sales-v1.5.1`, its GitHub release and changelog entry.
    Promote it as usual.
 5. **Bring the fix to `main`:** cherry-pick it onto a branch from `main` and open a normal

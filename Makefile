@@ -6,7 +6,7 @@ DAGS ?= platform_dbt sales_dbt marketing_dbt
 TRIGGER ?= platform_dbt
 
 .DEFAULT_GOAL := help
-.PHONY: help all up down parse test run dbt-debug dbt-build gantt
+.PHONY: help all up down parse test run dbt-debug dbt-build gantt hotfix
 
 help:  ## Show the available commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /'
@@ -41,3 +41,17 @@ dbt-build:  ## Run dbt build in the container (needs make up), e.g. make dbt-bui
 
 gantt:  ## Draw the last dbt run as a timeline
 	python3 scripts/gantt.py
+
+# marketing-v1.4.1 -> team marketing, branch hotfix/marketing-1.4.x (docs/release-flow.md)
+HOTFIX_TEAM = $(firstword $(subst -v, ,$(TAG)))
+HOTFIX_BRANCH = hotfix/$(HOTFIX_TEAM)-$(basename $(lastword $(subst -v, ,$(TAG)))).x
+
+hotfix:  ## Start a hotfix branch from a release tag, e.g. make hotfix TAG=marketing-v1.4.1
+	@test -n "$(TAG)" || { echo "usage: make hotfix TAG=<team>-v<version>"; exit 1; }
+	git fetch origin main --tags
+	git switch -c $(HOTFIX_BRANCH) $(TAG)
+	git checkout origin/main -- .github/workflows
+	jq --arg p teams/$(HOTFIX_TEAM) '.packages |= {($$p): .[$$p]}' release-please-config.json > release-please-config.json.new
+	mv release-please-config.json.new release-please-config.json
+	git commit -q -m "ci: hotfix branch for $(HOTFIX_TEAM): main's workflows, only its release" -- .github/workflows release-please-config.json
+	@echo "Next: git push -u origin $(HOTFIX_BRANCH)"
