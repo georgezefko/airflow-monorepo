@@ -1,0 +1,121 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="hotfix-flow" name="Hotfix flow">
+    <mxGraphModel dx="1400" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="640" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Bands, one per stage -->
+        <mxCell id="band1" value="1 · Prod is broken" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#d6d6d6;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="20" y="40" width="300" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="band2" value="2 · Hotfix branch (the exception)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#d6d6d6;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="340" y="40" width="900" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="band3" value="3 · Promote (GitOps)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#d6d6d6;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="40" width="220" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="kind" value="4 · Run: Kubernetes" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#eef3fb;strokeColor=#326ce5;strokeWidth=2;dashed=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=14;fontColor=#326ce5;" vertex="1" parent="1">
+          <mxGeometry x="1500" y="40" width="280" height="380" as="geometry" />
+        </mxCell>
+        <mxCell id="band5" value="5 · Back to main" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#d6d6d6;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontStyle=1;fontSize=14;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="340" y="440" width="1440" height="160" as="geometry" />
+        </mxCell>
+
+        <!-- 1 · Prod is broken -->
+        <mxCell id="broken" value="&lt;b&gt;Prod is broken&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;prod marketing on marketing-v1.4.1&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="rollback" value="&lt;b&gt;Roll back first&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;deploy repo: tracking_ref → marketing-v1.4.0&lt;br&gt;minutes, nothing to build&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="200" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="decide" value="&lt;b&gt;Can main ship?&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;or the unready work&lt;br&gt;be reverted?&lt;/font&gt;" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="55" y="310" width="230" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="normal" value="&lt;b&gt;Normal path&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;revert or fix on main,&lt;br&gt;then the team's release PR&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="490" width="260" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- 2 · Hotfix branch -->
+        <mxCell id="make" value="&lt;b&gt;make hotfix&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;TAG=marketing-v1.4.1&lt;br&gt;branch from the tag,&lt;br&gt;ready for PRs&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#666666;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="360" y="100" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="branch" value="&lt;b&gt;hotfix/marketing-1.4.x&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;from the tag, plus main's workflows&lt;br&gt;release config: marketing only&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=2;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="540" y="100" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="pr" value="&lt;b&gt;Pull request&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;fix(marketing): …&lt;br&gt;into the hotfix branch&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="750" y="100" width="140" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="checks" value="&lt;b&gt;PR checks&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;title: fix(marketing) only&lt;br&gt;slim build vs the hotfix branch&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="920" y="100" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="relpr" value="&lt;b&gt;Release PR&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;chore(marketing): release 1.4.2&lt;br&gt;into the hotfix branch&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="920" y="250" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="tag" value="&lt;b&gt;Tag&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;marketing-v1.4.2&lt;br&gt;GitHub release&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=2;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="250" width="105" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="The hotfix branch is never merged into main: only the fix goes back, as a cherry-pick. Fixes to dbt models and SQL only: CI builds app images on main." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=11;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="530" y="330" width="250" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- 3 · Promote, 4 · Run -->
+        <mxCell id="deploy" value="&lt;b&gt;Deploy repo · Argo CD&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;promotion PR moves one ref:&lt;br&gt;prod marketing → marketing-v1.4.2&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="240" width="180" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="prod" value="&lt;b&gt;Prod Airflow&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;marketing on marketing-v1.4.2&lt;br&gt;the fix, not main's unready work&lt;br&gt;sales and platform unchanged&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=2;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="240" width="240" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- 5 · Back to main -->
+        <mxCell id="backport" value="&lt;b&gt;Back-port PR&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;cherry-pick into a branch from main&lt;br&gt;Release-As only if the number clashes&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="720" y="490" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="main" value="&lt;b&gt;main&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;the fix ships again in the next&lt;br&gt;normal release, e.g. 1.5.0&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=2;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="980" y="490" width="200" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Edges -->
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#b85450;" edge="1" parent="1" source="broken" target="rollback">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#9673a6;" edge="1" parent="1" source="rollback" target="decide">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="yes (the default)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#82b366;fontSize=11;labelBackgroundColor=#f5f5f5;" edge="1" parent="1" source="decide" target="normal">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="no, and it can't wait" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#333333;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="decide" target="make">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#333333;" edge="1" parent="1" source="make" target="branch">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#6c8ebf;" edge="1" parent="1" source="branch" target="pr">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#6c8ebf;" edge="1" parent="1" source="pr" target="checks">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="squash merge" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#d79b00;fontSize=11;labelBackgroundColor=#f5f5f5;" edge="1" parent="1" source="checks" target="relpr">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" value="merge" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#d79b00;fontSize=11;labelBackgroundColor=#f5f5f5;" edge="1" parent="1" source="relpr" target="tag">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#9673a6;" edge="1" parent="1" source="tag" target="deploy">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="sync" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#9673a6;fontSize=11;labelBackgroundColor=#eef3fb;" edge="1" parent="1" source="deploy" target="prod">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" value="cherry-pick the fix" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#6c8ebf;dashed=1;fontSize=11;labelBackgroundColor=#f5f5f5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="pr" target="backport">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" value="squash merge" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#82b366;fontSize=11;labelBackgroundColor=#f5f5f5;" edge="1" parent="1" source="backport" target="main">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

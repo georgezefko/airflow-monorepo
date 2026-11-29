@@ -14,6 +14,13 @@ bundles track `main`, and prod's bundles track team tags. Each DAG shows its tea
 | 6 | Two changes in one release | #23, #25, #24 | One release PR, 1.1.0, both changes |
 | 7 | Up-to-date branches required | #25, #26 | Second PR blocked until updated |
 | 8 | Spike: shared code imported from each bundle's own checkout | none (branch `spike/platform-lib`) | Each bundle got its own ref's version |
+| 9 | An app DAG in dev: images by content hash | #28, #30 | Only changed apps pushed; kind needs the app images loaded |
+| 10 | Two release PRs merged one after the other | #31, #29, #33, #36, #37 | Hand-merged manifest broke a release; `always-update` prevents it |
+| 11 | Two teams change dbt and apps in parallel | #46, #47, #49, #48 | Each PR built only its team; both released 1.4.0 on their own |
+| 12 | A fix joins an open release PR | #50, #48 | Still 1.4.0, now with Bug Fixes |
+| 13 | Revert unready work before a release | #51, #53, #54, #52 | Feature and revert both listed; `Release-As` made it 1.4.1 |
+| 14 | Hotfix branch from a tag | #55, #56, #57, #58 | `marketing-v1.4.2` from `hotfix/marketing-1.4.x`, `main`'s work left out |
+| 15 | Back-port a hotfix to `main` | #59, #60 | `marketing-v1.4.3` from `main`, not the taken 1.4.2 |
 
 ## 1. Shared code ships in the image
 
@@ -145,6 +152,70 @@ hand](release-flow.md#conflicts-between-prs).
 between: each PR has only release-please's own commit, the manifest ended at 1.3.0 for every
 team, and all three tags exist.
 
+## 11. Two teams change dbt and apps in parallel
+
+- **Change:** `feat(sales): returned orders per day…` (#46) and `feat(marketing): cancelled
+  orders per traffic source…` (#47), opened together. Each added a dbt column and changed its
+  team's `transform` app (rounding only, so the Postgres tables stayed the same).
+- **CI:** each PR built its own app image (not pushed) and its own changed models, into
+  `ci_pr_46_sales` and `ci_pr_47_marketing`, next to dev's `analytics_*`.
+- **Merging:** the branches had been cut from an out-of-date `main`, so both were blocked until
+  updated with `main`; after #46 merged, #47 was blocked again (scenario 7).
+- **Release:** release-please opened `chore(sales): release 1.4.0` (#49) and
+  `chore(marketing): release 1.4.0` (#48). Each merged on its own and pushed only its release's
+  app images to prod's registry (`promote.yaml`).
+
+## 12. A fix joins an open release PR
+
+`fix(marketing): extract traffic sources ordered by orders` (#50), a SQL change, merged while
+#48 was open. #48 stayed at **1.4.0** (the feature already set the bump) and gained a Bug Fixes
+section. No image was built: the query comes from the team's checkout.
+
+## 13. Revert unready work before a release
+
+1. **`feat(marketing): returned orders per traffic source` (#51), merged.** It opened
+   `chore(marketing): release 1.5.0` (#52).
+2. **`revert(marketing): …` (#53), merged** (`git revert` of #51's squash commit). release-please
+   didn't drop the feature: #52 listed it under Features and the revert under Reverts, still at
+   **1.5.0**, though the code was back to `marketing-v1.4.0`'s.
+3. **`fix(marketing): stable extract order…` (#54)** with `Release-As: 1.4.1` in the PR
+   description. Squash merges use the description as the commit body, and release-please read it
+   from there: #52 became **1.4.1**.
+4. **#52 merged:** `marketing-v1.4.1` has the fix, and not the feature.
+
+`Release-As` sets the version of that one release, and nothing checks it: a later `feat` before
+the release wouldn't raise it.
+
+## 14. Hotfix branch from a tag
+
+The setup: prod on `marketing-v1.4.1` needs a fix, and `main` may hold marketing work that can't
+ship. Flow: [Hotfix branch (the exception)](release-flow.md#hotfix-branch-the-exception);
+diagram: [`diagrams/hotfix-flow.drawio`](diagrams/hotfix-flow.drawio).
+
+1. **By hand first:** a branch from the tag, a cherry-pick, `version.txt` bumped and the tag pushed
+   by hand. It worked, but with no checks, no changelog and no GitHub release; the tag and branch
+   were deleted afterwards.
+2. **Checks and release-please on `hotfix/**` (#55).** The first push failed: `Missing required
+   manifest config`. release-please fetches its config from the branch through the API, so the
+   per-team config #55 wrote on the runner was never found.
+3. **The branch carries its own config (#56).** `make hotfix TAG=marketing-v1.4.1` creates
+   `hotfix/marketing-1.4.x` with one commit: `main`'s workflows (1.4.1 is older than them) and a
+   `release-please-config.json` with only marketing. The Release run passed and opened nothing.
+4. **Fix PR into the hotfix branch (#57).** `pr-title` (only `fix(marketing)` is allowed there),
+   `checks` and `dbt-build` (slim build compared with the hotfix branch) passed; `images` didn't
+   run, no app changed.
+5. **Release PR into the hotfix branch (#58).** Merging it created `marketing-v1.4.2` and its
+   GitHub release, marked Latest. Tags and releases belong to the repository, not to a branch.
+
+## 15. Back-port a hotfix to `main`
+
+`main` didn't know about 1.4.2: its manifest still said 1.4.1, and it had no unreleased
+marketing commits. #57's commit was cherry-picked onto a branch from `main`, as
+`fix(marketing): …` (#59) with `Release-As: 1.4.3`. Without it, release-please would have proposed
+1.4.2, which is taken. `main`'s release PR (#60) was **1.4.3**, and merging it created
+`marketing-v1.4.3`. With a `feat` already waiting on
+`main`, the release would have been 1.5.0 and needed no `Release-As`.
+
 ## Not tested yet
 
 - Platform release 1.1.0 in prod: merge #24, move prod's platform bundle to `platform-v1.1.0`.
@@ -153,4 +224,6 @@ team, and all three tags exist.
   the old image tag ([Rollback and app images](release-flow.md#rollback-and-app-images)).
 - A breaking change in staging, such as a renamed column (see [Breaking changes between
   teams](release-flow.md#breaking-changes-between-teams)).
-- A fix after a release (1.1.0 → 1.1.1) and the release-branch exception.
+- An app fix on a hotfix branch: needs `ci-build` to trust `hotfix/*` (see [Hotfix branch (the
+  exception)](release-flow.md#hotfix-branch-the-exception)).
+- The `hotfix/**` ruleset (PRs and checks required), not set up yet.
