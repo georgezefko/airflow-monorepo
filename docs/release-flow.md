@@ -445,7 +445,7 @@ release: the tag is computed from the code. Prod sales moving from `sales-v1.2.0
 
 | Must hold | Why it does |
 |---|---|
-| The image was pushed | Release tags are commits on `main`, and `apps.yaml` pushes every app change on `main` |
+| The image is in prod's registry | `promote.yaml` copies a release's images there when its release PR merges. A hotfix tag runs the images of the tag it came from: a hotfix can't change an app |
 | It's still in the registry | Only while retention keeps it: the registry's cleanup policy is the rollback window |
 | It's on the node (`kind` only) | After changing a `tracking_ref`, run `make airflow-image` in the data platform repo: it loads the images of every ref in the values. GKE pulls them |
 | A run doesn't switch halfway | Each DAG run keeps the commit it started with, even if the ref moves |
