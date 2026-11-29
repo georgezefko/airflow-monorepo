@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.3](https://github.com/georgezefko/airflow-monorepo/compare/marketing-v1.4.1...marketing-v1.4.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* **marketing:** leave users without a traffic source out of orders_by_traffic_source ([#59](https://github.com/georgezefko/airflow-monorepo/issues/59)) ([3064881](https://github.com/georgezefko/airflow-monorepo/commit/30648818081d5fd7473cb8ffb7360fbc265e1598))
+
 ## [1.4.1](https://github.com/georgezefko/airflow-monorepo/compare/marketing-v1.4.0...marketing-v1.4.1) (2026-11-29)
 
 
