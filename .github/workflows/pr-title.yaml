@@ -2,7 +2,7 @@ name: PR title
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'hotfix/**']
     types: [opened, edited, synchronize, reopened]
 
 jobs:
@@ -12,8 +12,17 @@ jobs:
       - name: Conventional commit title
         env:
           TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.base_ref }}
         run: |
           re='^(feat|fix|perf|refactor|revert|docs|test|ci|build|chore)(\((platform|sales|marketing)\))?!?: [^ ].*$'
+          if [[ "$BASE" == hotfix/* ]]; then
+            # hotfix/marketing-1.4.x: only marketing's fixes, and the release PR release-please opens
+            team=${BASE#hotfix/}; team=${team%%-*}
+            re="^(fix|revert)\\($team\\): [^ ].*$|^chore\\($team\\): release [0-9.]+$"
+            [[ "$TITLE" =~ $re ]] && exit 0
+            echo "::error::On $BASE, the title must be 'fix($team): ...'. Got: $TITLE"
+            exit 1
+          fi
           [[ "$TITLE" =~ $re ]] && exit 0
           echo "::error::Title must look like 'feat(sales): add daily_revenue'. Got: $TITLE"
           exit 1
