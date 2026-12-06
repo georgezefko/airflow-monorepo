@@ -153,8 +153,8 @@ accounts keep the rights apart:
 | `ci-build` | Image builds, on `main` only | Push to the `airflow-monorepo` registry |
 
 Run the commands in [GCP setup](docs/gcp-setup.md) once, as a project owner: the identity pool
-and provider, both service accounts, and the registry with immutable tags. For prod, create the
-same registry in the prod project and give `ci-build` `roles/artifactregistry.writer` on it.
+and provider, both service accounts, and the registry with immutable tags. Its section 4 creates
+the prod registry, which `ci-build` pushes to, and the buckets both environments use.
 
 Then check that each workflow works:
 

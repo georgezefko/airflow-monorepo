@@ -64,14 +64,7 @@ one `KubernetesPodOperator` each. The pods start in Airflow's namespace (the cha
 | Secret `analytics-postgres` | `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE=analytics_dev` | For `pg-load`; the database is created on the first load |
 | Secret `airflow-gcp-adc` | The one Airflow already mounts | `kind` only; on GKE, Workload Identity |
 
-Create the bucket once:
-
-```bash
-P=project-09344e23-c1cd-49df-a40
-gcloud storage buckets create gs://${P}-airflow-data --project=$P --location=US --uniform-bucket-level-access
-echo '{"rule":[{"action":{"type":"Delete"},"condition":{"age":7}}]}' > /tmp/lifecycle.json
-gcloud storage buckets update gs://${P}-airflow-data --lifecycle-file=/tmp/lifecycle.json
-```
+The bucket is created with the others in [GCP setup](gcp-setup.md#4-dev-and-prod-buckets-and-the-prod-registry).
 
 The Secret, per namespace (`develop` for dev, `prod` with `PGDATABASE=analytics_prod`):
 
@@ -157,14 +150,8 @@ ends. Without remote logging the UI can't read a finished task's log: it shows `
 served logs … Failed to resolve '<pod name>'`. With remote logging, each task uploads its log to
 GCS when it ends, and the UI reads it from there.
 
-**1. Create the bucket, once per GCP project.** Logs are deleted after 30 days:
-
-```bash
-P=project-09344e23-c1cd-49df-a40
-gcloud storage buckets create gs://$P-airflow-logs --project=$P --location=US --uniform-bucket-level-access
-echo '{"rule":[{"action":{"type":"Delete"},"condition":{"age":30}}]}' > /tmp/lifecycle.json
-gcloud storage buckets update gs://${P}-airflow-logs --lifecycle-file=/tmp/lifecycle.json
-```
+**1. Create the bucket, once per GCP project**, with the others in
+[GCP setup](gcp-setup.md#4-dev-and-prod-buckets-and-the-prod-registry). Logs are deleted after 30 days.
 
 **2. Turn it on per environment**, in that environment's values, one folder each:
 
