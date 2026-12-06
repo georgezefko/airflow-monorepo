@@ -1,7 +1,8 @@
-# GCP setup for CI
+# GCP setup
 
-The one-time commands that let GitHub Actions use GCP without a key. Run them once per GCP
-project, as someone with owner rights. Why it works this way: [`ci-gcp-auth.md`](ci-gcp-auth.md).
+Every GCP command this project needs, run once as someone with owner rights. Sections 1–3 let
+GitHub Actions use GCP without a key ([why it works this way](ci-gcp-auth.md)). Section 4 creates
+what the Airflow deployments use in dev and prod: buckets and the prod registry.
 
 | What | Used by | Can do |
 |---|---|---|
@@ -94,6 +95,37 @@ name.
 
 GitHub ends the subject with `:environment:<name>` instead of `:ref:refs/heads/main` when a job
 sets `environment:`. If `build.yaml` ever gets an environment, update this binding to match.
+
+## 4. Dev and prod: buckets and the prod registry
+
+Each environment is its own project. Both need the APIs and two buckets: `-airflow-logs` for
+task logs (deleted after 30 days, see [Task logs](deployment.md#task-logs)) and `-airflow-data`
+for files passed between app pods (deleted after 7 days, see
+[What app pods need](deployment.md#what-app-pods-need-from-each-environment)). Prod also needs its
+own registry, which `ci-build` from the dev project pushes to (`build.yaml`, `promote.yaml`).
+
+```bash
+DEV=$P
+PROD=tutorials-demo-prod
+
+for p in $DEV $PROD; do
+  gcloud services enable bigquery.googleapis.com storage.googleapis.com artifactregistry.googleapis.com --project $p
+  for b in logs:30 data:7; do
+    name=${b%%:*} days=${b##*:}
+    gcloud storage buckets create gs://$p-airflow-$name --project=$p --location=US --uniform-bucket-level-access
+    echo "{\"rule\":[{\"action\":{\"type\":\"Delete\"},\"condition\":{\"age\":$days}}]}" > /tmp/lifecycle.json
+    gcloud storage buckets update gs://$p-airflow-$name --lifecycle-file=/tmp/lifecycle.json
+  done
+done
+
+gcloud artifacts repositories create airflow-monorepo --project $PROD --location $REGION \
+  --repository-format docker --immutable-tags
+gcloud artifacts repositories add-iam-policy-binding airflow-monorepo --project $PROD --location $REGION \
+  --member serviceAccount:ci-build@$DEV.iam.gserviceaccount.com --role roles/artifactregistry.writer
+```
+
+On `kind`, the cluster uses your own Application Default Credentials, so your account needs
+BigQuery, GCS and Artifact Registry access in both projects. As project owner you have it.
 
 ## Checking the setup
 
