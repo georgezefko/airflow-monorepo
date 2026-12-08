@@ -44,6 +44,7 @@ gantt:  ## Draw the last dbt run as a timeline
 
 # marketing-v1.4.1 -> team marketing, branch hotfix/marketing-1.4.x (docs/release-flow.md)
 HOTFIX_TEAM = $(firstword $(subst -v, ,$(TAG)))
+# The branch's release-please config lists only this team, with its fixes under "Hotfix"
 HOTFIX_BRANCH = hotfix/$(HOTFIX_TEAM)-$(basename $(lastword $(subst -v, ,$(TAG)))).x
 
 hotfix:  ## Start a hotfix branch from a release tag, e.g. make hotfix TAG=marketing-v1.4.1
@@ -51,7 +52,8 @@ hotfix:  ## Start a hotfix branch from a release tag, e.g. make hotfix TAG=marke
 	git fetch origin main --tags
 	git switch -c $(HOTFIX_BRANCH) $(TAG)
 	git checkout origin/main -- .github/workflows
-	jq --arg p teams/$(HOTFIX_TEAM) '.packages |= {($$p): .[$$p]}' release-please-config.json > release-please-config.json.new
+	jq --arg p teams/$(HOTFIX_TEAM) '.packages |= {($$p): .[$$p]} | ."changelog-sections" = [{"type": "fix", "section": "Hotfix"}, {"type": "revert", "section": "Reverts"}]' \
+	  release-please-config.json > release-please-config.json.new
 	mv release-please-config.json.new release-please-config.json
 	git commit -q -m "ci: hotfix branch for $(HOTFIX_TEAM): main's workflows, only its release" -- .github/workflows release-please-config.json
 	@echo "Next: git push -u origin $(HOTFIX_BRANCH)"
