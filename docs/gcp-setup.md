@@ -1,19 +1,44 @@
 # GCP setup
 
-Every GCP command this project needs, run once as someone with owner rights. Sections 1–3 let
-GitHub Actions use GCP without a key ([why it works this way](ci-gcp-auth.md)). Section 4 creates
-what the Airflow deployments use in dev and prod: buckets and the prod registry.
+Every GCP command this project needs. Section 0 is all the [Quickstart](../README.md#quickstart)
+needs. Sections 1–3 let CI use GCP without a key ([how it works](ci-gcp-auth.md)). Section 4 is
+for deploying dev and prod.
 
-| What | Used by | Can do |
-|---|---|---|
-| Pool `github`, provider `github` | Both service accounts | Accept GitHub tokens from this repository only |
-| `ci-dbt` | `pr.yaml` (`dbt-build`), `pr-cleanup.yaml`, on any branch | Build in `ci_pr_<n>_*`, read `analytics_*` |
-| `ci-build` | `build.yaml`, on `main` only | Push images to the `airflow-monorepo` registry |
-| Registry `airflow-monorepo` (`us-central1`) | `build.yaml` | Holds `airflow:<sha>` images; tags can't be overwritten |
+## 0. A GCP account and projects
+
+1. **Sign up** at [cloud.google.com/free](https://cloud.google.com/free). New accounts get a free
+   trial credit. A card is needed to verify you, but nothing is charged unless you upgrade to a
+   paid account. This project stays well inside the trial: the models read Google's public
+   `thelook_ecommerce` dataset.
+2. **Install [`gcloud`](https://cloud.google.com/sdk/docs/install)** (it includes `bq`) and sign in:
+
+```bash
+gcloud init
+```
+
+3. **Create a project and link it to your billing account.** Billing is needed for the buckets and
+   registries, and for the BigQuery DML the incremental models use, which the no-card BigQuery
+   sandbox doesn't allow.
+
+```bash
+gcloud projects create my-airflow-dev               # IDs are global: pick one nobody has
+gcloud billing accounts list                        # copy the ACCOUNT_ID
+gcloud billing projects link my-airflow-dev --billing-account <ACCOUNT_ID>
+gcloud config set project my-airflow-dev
+```
+
+4. **Check BigQuery works:**
+
+```bash
+bq query --use_legacy_sql=false \
+  'select count(*) from `bigquery-public-data.thelook_ecommerce.orders`'
+```
+
+For step 5 of the tutorial, create a second project for prod the same way.
 
 ## Variables
 
-Every block below uses these.
+The sections below use these. Replace them with your own.
 
 ```bash
 P=project-09344e23-c1cd-49df-a40
@@ -36,8 +61,7 @@ gcloud iam workload-identity-pools providers create-oidc github \
   --attribute-condition "assertion.repository=='$REPO'"
 ```
 
-`--attribute-condition` rejects tokens from every other repository. Without it, any GitHub
-repository could get in.
+Without `--attribute-condition`, any GitHub repository could sign in.
 
 ## 2. `ci-dbt`: dbt builds for PRs
 
@@ -67,13 +91,11 @@ gcloud artifacts repositories create airflow-monorepo --project $P --location $R
 
 gcloud iam service-accounts create ci-build --project $P --display-name "CI image builds"
 
-# Push rights on this registry only
 gcloud artifacts repositories add-iam-policy-binding airflow-monorepo --project $P --location $REGION \
   --member serviceAccount:$SA --role roles/artifactregistry.writer
 
-# The subject GitHub puts in tokens from this repository (see the note below)
+# The subject GitHub puts in this repository's tokens, e.g. repo:georgezefko@46191927/airflow-monorepo@1443457357
 SUB_PREFIX=$(gh api repos/$REPO/actions/oidc/customization/sub -q .sub_claim_prefix)
-# repo:georgezefko@46191927/airflow-monorepo@1443457357
 
 # Only runs on main. Keep the braces: in zsh, "$SUB_PREFIX:ref" applies the :r modifier
 gcloud iam service-accounts add-iam-policy-binding $SA --project $P \
@@ -81,28 +103,19 @@ gcloud iam service-accounts add-iam-policy-binding $SA --project $P \
   --member "principal://iam.googleapis.com/$POOL/subject/${SUB_PREFIX}:ref:refs/heads/main"
 ```
 
-The two bindings differ on purpose. `ci-dbt` uses `principalSet://…/attribute.repository/…`, which
-matches every run from the repository, because PR branches need it. `ci-build` uses
-`principal://…/subject/…`, which matches exactly one GitHub subject: runs on `main`. A PR can edit
-its workflow to ask for `ci-build`, but GCP refuses the token.
+`ci-dbt` matches every run from the repository (`principalSet://…/attribute.repository/…`);
+`ci-build` matches exactly one subject, runs on `main` (`principal://…/subject/…`).
 
-The subject isn't `repo:georgezefko/airflow-monorepo:…`. The repository uses GitHub's immutable
-subject (`use_immutable_subject: true`), which adds the owner and repository IDs, so a renamed or
-re-created repository with the same name can't match. Always read the prefix from the API, as
-above; a binding with the plain name fails with `Permission 'iam.serviceAccounts.getAccessToken'
-denied`. `ci-dbt` isn't affected because it matches `attribute.repository`, which stays the plain
-name.
-
-GitHub ends the subject with `:environment:<name>` instead of `:ref:refs/heads/main` when a job
-sets `environment:`. If `build.yaml` ever gets an environment, update this binding to match.
+Read the subject prefix from the API: the repository uses GitHub's immutable subject, which
+includes the owner and repository IDs, so a binding with the plain name fails with `Permission
+'iam.serviceAccounts.getAccessToken' denied`. If `build.yaml` ever sets `environment:`, the subject
+ends in `:environment:<name>` instead, and this binding must change.
 
 ## 4. Dev and prod: buckets and the prod registry
 
-Each environment is its own project. Both need the APIs and two buckets: `-airflow-logs` for
-task logs (deleted after 30 days, see [Task logs](deployment.md#task-logs)) and `-airflow-data`
-for files passed between app pods (deleted after 7 days, see
-[What app pods need](deployment.md#what-app-pods-need-from-each-environment)). Prod also needs its
-own registry, which `ci-build` from the dev project pushes to (`build.yaml`, `promote.yaml`).
+Each environment is its own project, with two buckets: `-airflow-logs` for task logs (30 days)
+and `-airflow-data` for files between app pods (7 days). Prod also gets its own registry, which
+`ci-build` pushes to.
 
 ```bash
 DEV=$P
@@ -124,8 +137,8 @@ gcloud artifacts repositories add-iam-policy-binding airflow-monorepo --project 
   --member serviceAccount:ci-build@$DEV.iam.gserviceaccount.com --role roles/artifactregistry.writer
 ```
 
-On `kind`, the cluster uses your own Application Default Credentials, so your account needs
-BigQuery, GCS and Artifact Registry access in both projects. As project owner you have it.
+On `kind`, the cluster uses your own credentials, so your account needs access to both projects.
+As their owner you have it.
 
 ## Checking the setup
 
@@ -145,31 +158,9 @@ done
 gcloud projects get-iam-policy $P --flatten='bindings[].members' \
   --filter='bindings.members:ci-' --format='table(bindings.members,bindings.role)'
 
-# Registry: immutable tags, and only ci-build may push
-gcloud artifacts repositories describe airflow-monorepo --project $P --location $REGION \
-  --format='value(dockerConfig.immutableTags)'
-gcloud artifacts repositories get-iam-policy airflow-monorepo --project $P --location $REGION \
-  --format='value(bindings.role,bindings.members)'
-
 # Images pushed so far
 gcloud artifacts docker images list $REGION-docker.pkg.dev/$P/airflow-monorepo --include-tags
 ```
 
-## Using them in a workflow
-
-```yaml
-permissions:
-  contents: read
-  id-token: write   # lets the job request GitHub's token
-
-steps:
-  - id: auth
-    uses: google-github-actions/auth@v2
-    with:
-      workload_identity_provider: projects/147789725218/locations/global/workloadIdentityPools/github/providers/github
-      service_account: ci-build@project-09344e23-c1cd-49df-a40.iam.gserviceaccount.com   # or ci-dbt
-      token_format: access_token   # only for docker login; dbt reads the credentials file
-```
-
-The project ID, project number and service account emails aren't secrets. They're useless without
-a token that GCP accepts.
+The workflows use these with `google-github-actions/auth`, given the provider path and a service
+account email. Neither is a secret.
