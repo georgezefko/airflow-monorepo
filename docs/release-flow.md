@@ -225,8 +225,7 @@ git worktree add /tmp/sales-v1.2.0 sales-v1.2.0 && python3 /tmp/sales-v1.2.0/tea
 For when sales' unreleased work on `main` must not reach prod and can't be reverted:
 
 1. `make hotfix TAG=sales-v1.5.0` creates `hotfix/sales-1.5.x` from the tag, with `main`'s
-   workflows and a release-please config listing only sales, with its fixes under **Hotfix** in
-   the changelog. Push it.
+   workflows and a release-please config listing only sales. Push it.
 2. Open a `fix(sales): …` PR into it. The checks run as on `main`; only `fix(sales)`,
    `revert(sales)` and sales' release PR are allowed.
 3. Merge it, then merge the release PR release-please opens there. That creates `sales-v1.5.1`.
