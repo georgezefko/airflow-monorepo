@@ -409,6 +409,8 @@ further back than `*-v1.2.0` without also going back to an older image.
   keeps reading it and runs green on data that stopped updating. Drop the old table only after
   every team's prod release has moved to the new name. That's why breaking changes need the steps in
   [Breaking changes between teams](#breaking-changes-between-teams).
+- **Shared helpers reach a team with its next release.** An Airflow or Cosmos upgrade in the image
+  must keep working with the helpers in every tag prod still runs.
 
 ## Hotfixes and rollbacks
 
