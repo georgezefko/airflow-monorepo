@@ -372,6 +372,5 @@ The team's DAG runs only its own models, into `analytics_<team>`.
   reading it.
 - **Shared helpers reach a team with its next release.** An Airflow or Cosmos upgrade in the image
   must keep working with the helpers in every tag prod still runs.
-- **Promotions are manual PRs** in the deploy repo.
 
 More in [Known limits](docs/release-flow.md#known-limits).

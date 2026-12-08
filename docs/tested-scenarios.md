@@ -219,9 +219,6 @@ marketing commits. #57's commit was cherry-picked onto a branch from `main`, as
 ## Not tested yet
 
 - Platform release 1.1.0 in prod: merge #24, move prod's platform bundle to `platform-v1.1.0`.
-- Rollback: move a team's prod `tracking_ref` back to its previous tag. With apps: change sales'
-  `transform`, release `sales-v1.3.0`, roll back to `sales-v1.2.0`, and check the task log shows
-  the old image tag ([Rollback and app images](release-flow.md#rollback-and-app-images)).
 - A breaking change in staging, such as a renamed column (see [Breaking changes between
   teams](release-flow.md#breaking-changes-between-teams)).
 - An app fix on a hotfix branch: needs `ci-build` to trust `hotfix/*` (see [Hotfix branch (the
