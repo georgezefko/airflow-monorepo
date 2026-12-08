@@ -25,8 +25,8 @@ GitHub marks only one release per repository as "Latest", so the badges show eac
 ## Quickstart
 
 You need Docker, `make`, the [`gcloud`](https://cloud.google.com/sdk/docs/install) CLI and a GCP
-project with BigQuery (the free tier is enough: the models read Google's public
-`thelook_ecommerce` dataset).
+project with BigQuery. No account yet? [Create one](docs/gcp-setup.md#0-a-gcp-account-and-projects):
+the free trial is enough.
 
 ```bash
 gcloud auth application-default login   # dbt uses your own credentials

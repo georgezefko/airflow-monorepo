@@ -1,57 +1,36 @@
 # How CI signs in to GCP
 
-CI builds the models a PR changes in BigQuery, so GitHub Actions needs to sign in to GCP. The usual
-way is a service account key stored as a GitHub secret, but our GCP organisation blocks key
-creation (`iam.disableServiceAccountKeyCreation`). A key is also a long-lived password that can
-leak, and has to be rotated.
+CI builds the models a PR changes in BigQuery, so GitHub Actions has to sign in to GCP. Instead of
+a service account key stored as a secret (our organisation blocks creating them, and they leak), we
+use **Workload Identity Federation**: GCP accepts the short-lived token GitHub gives each workflow
+run, from this repository only. Nothing secret is stored.
 
-We use **Workload Identity Federation** instead: GCP trusts short-lived tokens that GitHub issues
-to each workflow run, and only from this repository. Nothing secret is stored.
-
-Diagram: [`diagrams/ci-gcp-auth.drawio`](diagrams/ci-gcp-auth.drawio)
+Diagram: [`diagrams/ci-gcp-auth.drawio`](diagrams/ci-gcp-auth.drawio). Commands:
+[`gcp-setup.md`](gcp-setup.md).
 
 ## How it works
 
-1. **The job asks GitHub for a token.** The workflow needs `permissions: id-token: write`.
-2. **GitHub returns a signed token** (a JWT) with facts about the run, such as the repository,
-   branch and commit. It's valid for a few minutes.
-3. **The job sends the token to Google's Security Token Service**, through the `github` provider
-   in the `github` identity pool.
-4. **Google checks the token**: that GitHub signed it, and that the attribute condition holds
-   (`repository == georgezefko/airflow-monorepo`). A token from any other repository is rejected.
-5. **Google returns a federated token**, which IAM Credentials exchanges for an access token of the
-   `ci-dbt` service account. That's allowed because the repository was granted
-   `roles/iam.workloadIdentityUser` on it.
-6. **dbt uses that access token**, which expires after about an hour, to run queries.
+1. The job asks GitHub for a signed token (`permissions: id-token: write`), which names the
+   repository and branch.
+2. Google checks it through the `github` provider: signed by GitHub, and from
+   `georgezefko/airflow-monorepo`.
+3. Google exchanges it for an hour-long access token of a service account.
+4. `google-github-actions/auth` writes it to a credentials file; dbt (`method: oauth`) and
+   `docker login` use it.
 
-## What CI is allowed to do
+## Two service accounts
 
-| Role on the project | Allows | Needed for |
+| Service account | Who may use it | Roles |
 |---|---|---|
-| `roles/bigquery.user` | Run queries and create datasets. BigQuery makes the creator a dataset's owner. | Building in `ci_pr_<n>_*` and deleting those datasets when the PR closes |
-| `roles/bigquery.dataViewer` | Read every table | Reading unchanged upstream models from `analytics_*` (dbt's `--defer`) |
+| `ci-dbt` | Any run from this repository, including PR branches | `bigquery.user` (build and drop `ci_pr_<n>_*`), `bigquery.dataViewer` (read `analytics_*` for `--defer`) |
+| `ci-build` | Runs on `main` only | `artifactregistry.writer` on the `airflow-monorepo` registries |
 
-CI can't change or delete `analytics_*`, so a PR can't damage the shared tables.
-
-## Pushing images: a second service account
-
-`build.yaml` pushes the Airflow image with `ci-build`, which has `roles/artifactregistry.writer` on the
-`airflow-monorepo` registry and nothing else. It isn't `ci-dbt` because every PR branch may act as
-`ci-dbt`: a PR could edit its workflow and push an image that later gets deployed. Only runs on
-`main` may act as `ci-build`. The registry also has immutable tags, so even `main` can't replace
-an image that's already pushed.
-
-## Setup and commands
-
-All setup and verification commands are in [`gcp-setup.md`](gcp-setup.md).
-
-The auth action writes a short-lived credentials file and points `GOOGLE_APPLICATION_CREDENTIALS`
-at it. Our profile uses `method: oauth`, which picks that file up, so dbt needs no other changes.
-For `docker login`, the action also returns an access token (`token_format: access_token`).
+A PR can edit its workflow, so it must never be able to push an image that later gets deployed.
+That's why pushing has its own account that only `main` can use, and the registry's tags can't be
+overwritten. `ci-dbt` can't change `analytics_*` either.
 
 ## Limits
 
-- **PRs from forks don't get a token.** GitHub doesn't give `id-token: write` to workflows from
-  forks, so those PRs can only run the checks that don't need GCP.
-- **Rights apply to the whole project.** `bigquery.dataViewer` can read every dataset in the
-  project. For tighter control, grant it on the `analytics_*` datasets only.
+- **PRs from forks get no token**, so their `dbt-build` job is skipped.
+- **Rights apply to the whole project.** `dataViewer` reads every dataset in it. Grant it on the
+  `analytics_*` datasets only for tighter control.
