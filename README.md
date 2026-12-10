@@ -24,6 +24,9 @@ GitHub marks only one release per repository as "Latest", so the badges show eac
 
 ## Quickstart
 
+> For now the Quickstart needs a GCP account, since dbt runs against BigQuery. A local-only
+> setup is planned.
+
 You need Docker, `make`, the [`gcloud`](https://cloud.google.com/sdk/docs/install) CLI and a GCP
 project with BigQuery. No account yet? [Create one](docs/gcp-setup.md#0-a-gcp-account-and-projects):
 the free trial is enough.
